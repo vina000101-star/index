@@ -1,0 +1,21 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Build APK
+        run: |
+          if [ ! -f settings.gradle ]; then for z in *.zip; do [ -f "$z" ] && unzip -qo "$z" -d src; done; fi
+          F=$(find . -name settings.gradle | head -1)
+          [ -n "$F" ] || { echo "settings.gradle tidak ada"; ls -R; exit 1; }
+          gradle -p "$(dirname "$F")" assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XFiz-APK
+          path: '**/build/outputs/apk/**/*.apk'
